@@ -1,6 +1,6 @@
 # InternHunt
 
-> Analyze resumes, evaluate ATS readiness, predict career domains, identify skill gaps, and discover relevant internships — through an end-to-end machine learning pipeline.kk
+> Analyze resumes, evaluate ATS readiness, predict career domains, identify skill gaps, and discover relevant internships — through an end-to-end machine learning pipeline.
 
 InternHunt is an AI-powered resume intelligence platform built with Streamlit, scikit-learn, spaCy, Google Gemini, and PostgreSQL. It was built to solve a problem most students face but rarely think about analytically: why does a well-written resume still get filtered out, and what specifically needs to change?
 
