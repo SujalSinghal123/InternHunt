@@ -1,367 +1,317 @@
-# InternHunt
+InternHunt
 
-> Analyze resumes, evaluate ATS readiness, predict career domains, identify skill gaps, and discover relevant internships — through an end-to-end machine learning pipeline.
+Upload a resume, get an ATS score, a predicted career domain, skill gaps, course suggestions, live internship listings, and a resume-aware AI career assistant, all in one Streamlit app.
 
-InternHunt is an AI-powered resume intelligence platform built with Streamlit, scikit-learn, spaCy, Google Gemini, and PostgreSQL. It was built to solve a problem most students face but rarely think about analytically: why does a well-written resume still get filtered out, and what specifically needs to change?
+InternHunt is an AI-powered resume intelligence platform built with Streamlit, scikit-learn, spaCy, Google Gemini, and PostgreSQL. It targets a problem most students run into: a well-written resume still gets filtered out, and nobody tells them why or what to change.
 
----
+Python Streamlit PostgreSQL scikit-learn Gemini AI Show Image Version
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://neon.tech/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
-[![Gemini AI](https://img.shields.io/badge/Gemini-1.5%20Flash-4F8EF7?style=for-the-badge&logo=google-gemini&logoColor=white)](https://ai.google.dev/)
-[![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](./LICENSE)
-[![Version](https://img.shields.io/badge/Version-v3.0.0-8b5cf6?style=for-the-badge)](#)
+Live App · GitHub · Portfolio
 
-**[GitHub](https://github.com/SujalSinghal123/InternHunt)** · **[Portfolio](https://portfolio-sujal-1d18.vercel.app/)** . **[Live App](https://sujal-internhunt.streamlit.app/)**
+Table of Contents
+Overview
+At a Glance
+Technology Stack
+Application Walkthrough
+Core Features
+System Workflow
+Implementation Details
+Machine Learning Pipeline
+ATS Scoring Model
+Job Sources
+Admin Dashboard
+Database
+Design
+Engineering Challenges
+Known Limitations
+Installation
+Project Structure
+Roadmap
+About the Developer
+Overview
 
----
+Most students don't know why their resume gets filtered out, which skills they are missing, or where to look for opportunities that fit their current profile. InternHunt is built around those three problems.
 
-## Overview
+When a candidate uploads a PDF resume, the app:
 
-Most students don't know why their resume gets filtered out, which skills they're actually missing, or where to look for opportunities that match their current profile. InternHunt is built around those three problems.
+Extracts text and structured details (name, email, phone, LinkedIn, GitHub) with a PDF reader and regex/heuristic parsing
+Falls back to Gemini-based OCR when the PDF is scanned or has almost no extractable text
+Detects technical skills with a spaCy phrase matcher plus fuzzy matching
+Predicts the most relevant career domain with a TF-IDF + MLP classifier, with High / Medium / Low confidence labels
+Scores ATS readiness out of 100 across five weighted factors, with section-level penalties
+Flags missing skills for the predicted domain and recommends courses
+Pulls live internship listings from multiple APIs and scrapers
+Opens a Gemini-powered career assistant that has the parsed resume as context
 
-When a candidate uploads a PDF resume, the platform:
+For admins and recruiters, each submission is logged to a database and shown in a password-protected dashboard with charts and a candidate registry that can be exported as CSV.
 
-- Parses and extracts structured information using NLP
-- Predicts the most relevant career domain using a trained MLP classifier
-- Evaluates ATS readiness across five weighted scoring factors
-- Identifies missing technical skills relative to the predicted domain
-- Recommends courses to address those gaps
-- Surfaces live internship listings from four aggregated sources
-- Provides a context-aware AI assistant loaded with the candidate's parsed data
+At a Glance
+	
+Career model	TF-IDF (2,500 features) + MLP (128 → 64), 25 classes
+Hold-out accuracy	85.3% on a 20% split of 166 deduplicated resumes
+Cross-validation	3-fold stratified, weighted F1 81.7% ± 0.85%
+Skill vocabulary	~150 skills and aliases, matched with spaCy PhraseMatcher
+ATS score	5 weighted factors + section penalties, out of 100
+Job sources	5: Jooble, Remotive (APIs); Internshala, GitHub, RemoteOK (scrapers)
+AI assistant	Google Gemini via the google-genai SDK
+Database	Neon PostgreSQL (production), MySQL (local), or none
 
-For admins and recruiters, every submission is logged to a PostgreSQL database and visualized through an analytics dashboard with score distributions, field breakdowns, and a searchable candidate registry.
+The training set is small (166 samples across 25 classes), so treat the accuracy figures as a proof of concept rather than a production benchmark. See Known Limitations.
 
----
+Technology Stack
+Layer	Tools
+Application	Streamlit, Python 3.11+
+UI / Styling	Custom HTML and CSS injected through st.markdown, Plotly
+PDF and NLP	pypdf, spaCy (en_core_web_sm), fuzzywuzzy, NLTK
+ML	scikit-learn (TF-IDF + MLPClassifier), joblib
+AI	Google Gemini via google-genai
+Database	Neon PostgreSQL (psycopg2), MySQL fallback (pymysql)
+Deployment	Streamlit Community Cloud, Vercel (landing page)
+Application Walkthrough
+1 · Landing Page
 
-## At a Glance
+Landing Page
 
-| | |
-|:---|:---|
-| **ML Model Accuracy** | 85.3% (3-fold stratified cross-validation) |
-| **Career Categories** | 25 distinct job domains |
-| **Skills Detected** | 100+ via spaCy NLP matcher |
-| **Job Sources** | 4 — Internshala, Remotive, Jooble, GitHub |
-| **AI Assistant** | Gemini 1.5 Flash, resume-context aware |
-| **Database** | Neon PostgreSQL (serverless) |
+Public landing page introducing InternHunt and its workflow.
 
----
+2 · Application Home
 
-## Technology Stack
+Main App
 
-| Layer | Tools |
-|:---|:---|
-| **Application** | Streamlit, Python 3.9+ |
-| **UI / Styling** | Custom HTML, Vanilla CSS, Plotly |
-| **ML Pipeline** | scikit-learn (TF-IDF + MLP), spaCy |
-| **AI** | Google Gemini API (gemini-1.5-flash) |
-| **Database** | Neon PostgreSQL (production), MySQL (local fallback) |
-| **Deployment** | Streamlit Cloud, Vercel (landing page) |
+Main Streamlit interface where candidates begin.
 
----
+3 · Resume Upload
 
-## Live Demo
+Resume Upload
 
-> 📹 *A short walkthrough GIF demonstrating the complete flow — from resume upload to internship recommendations — will be added here.*
+Custom drag-and-drop upload area built with HTML/CSS (PDF only).
 
-**Run it locally** — see the [Setup](#setup) section below.
+4 · Resume Analysis
 
----
+Resume Analysis
 
-## Application Walkthrough
+Name, contact details, and document metadata extracted right after upload.
 
-The application follows a complete resume intelligence workflow, beginning with resume upload and ending with recruiter-facing analytics.
+5 · Skills Analysis
 
-### 1 · Landing Page
-![Landing Page](./screenshots/landing-page.png)
+Skills Extracted
 
-*Public project landing page introducing InternHunt and its AI-powered workflow.*
+Detected skills grouped into categories such as Languages, Frontend, Backend, Data/ML, Databases, and Cloud/DevOps.
 
----
+6 · AI Profile Summary
 
-### 2 · Application Home
-![Main App](./screenshots/landing-page-main.png)
+AI Profile
 
-*Main Streamlit interface where candidates begin their analysis.*
+Summary of strengths, experience level, and career direction.
 
----
+7 · ATS Performance
 
-### 3 · Resume Upload
-![Resume Upload](./screenshots/resume-upload.png)
+ATS Dashboard
 
-*A custom SaaS-inspired drag-and-drop uploader built using HTML/CSS instead of Streamlit's default uploader.*
+ATS score with a per-factor breakdown and improvement suggestions.
 
----
+8 · Career Prediction and Skill Gap
 
-### 4 · Resume Analysis
-![Resume Analysis](./screenshots/resume-analysis.png)
+Suggestions
 
-*Personal details, contact information, resume metadata, and parsed document information extracted immediately after upload.*
+Predicted domain (top 3, with confidence labels) and the skills still missing for it.
 
----
+9 · Course Recommendations
 
-### 5 · Skills Analysis
-![Skills Extracted](./screenshots/skills-extracted.png)
+Courses
 
-*spaCy identifies technical skills and technologies found throughout the resume.*
+Courses from a curated catalog for the predicted domain.
 
----
+10 · Internship Opportunities
 
-### 6 · AI Profile Summary
-![AI Profile](./screenshots/ai-profile.png)
+Job Search 1 Job Search 2
 
-*An AI-generated overview summarising strengths, experience level, career direction, and improvement opportunities.*
+Listings aggregated from multiple sources, searchable and filterable.
 
----
+11 · AI Career Assistant
 
-### 7 · ATS Performance
-![ATS Dashboard](./screenshots/ats-dashboard.png)
+AI Chatbot
 
-*The resume receives an ATS compatibility score with a detailed breakdown across weighted evaluation factors.*
+Gemini assistant that answers career questions using the parsed resume as context.
 
----
+12 · Admin Login
 
-### 8 · Career Prediction & Skill Gap
-![Suggestions](./screenshots/suggestions.png)
+Admin Login
 
-*The ML classifier predicts the most suitable career domain while highlighting missing skills required for that field.*
+Password-protected admin portal (password comes from ADMIN_PASSWORD).
 
----
+13 · Analytics Dashboard
 
-### 9 · Course Recommendations
-![Courses](./screenshots/courses.png)
+Admin Dashboard 1 Admin Dashboard 2
 
-*Learning resources are recommended to help candidates bridge their identified skill gaps.*
+Plotly charts and a database-backed candidate registry.
 
----
+Core Features
+Resume Analysis
+PDF parsing: text is extracted with pypdf, whitespace is normalized, and each page is handled separately so one bad page does not break the whole file.
+OCR fallback: if fewer than 50 words are extracted (scanned or image-only PDF), the PDF is sent to Gemini to recover the text.
+Contact extraction: email, phone, LinkedIn, and GitHub via regex; name via heuristics on the first lines, skipping contact and header lines.
+Skill extraction: finds the Skills section first, then runs a spaCy PhraseMatcher and fuzzy matching (similarity threshold 80) on it. Aliases such as k8s → Kubernetes and reactjs → React are normalized. If no skills section is found, it falls back to detecting programming languages only.
+ATS scoring: 100-point score with five weighted factors and penalties for missing sections (see ATS Scoring Model).
+Career prediction: top-3 domains with probabilities and High / Medium / Low labels.
+Career Guidance
+Skill gap: compares detected skills with an expected skill list for the predicted domain and surfaces what is missing. Seven domains have a dedicated list; others fall back to a general software-developer list.
+Courses: served from Courses.py (Coursera, Udemy, freeCodeCamp, YouTube, and others), mapped from the predicted domain.
+Internship matching: queries use the candidate's top detected skills, and results can be filtered by keyword, location, and source.
+AI Assistant
+A Gemini chat assistant (streaming supported) with a friendly-mentor system prompt.
+A context block is built from the parsed resume (name, email, experience level, skills, and any education, work experience, or project entries available) and passed with each chat turn. The user can toggle the context on or off.
+Suggested questions are generated from the resume.
+Recruiter and Admin
+Candidate registry: name, email, score, timestamp, page count, predicted field, experience level, detected skills, recommended skills, and recommended courses.
+Analytics: pie chart of predicted fields, bar chart of skills, and area chart of ATS score distribution.
+CSV export of the registry.
+System Workflow
 
-### 10 · Internship Opportunities
-![Job Search 1](./screenshots/job-search1.png)
-![Job Search 2](./screenshots/job-search2.png)
+System Workflow Diagram
 
-*InternHunt aggregates internship listings from multiple providers and ranks opportunities relevant to the candidate profile.*
+1. Upload. The candidate uploads a PDF. Each upload gets a resume ID (path plus file size) so a re-run on the same file does not re-parse it.
 
----
+2. Text extraction. pypdf reads every page. If the result has fewer than 50 words, Gemini OCR is attempted.
 
-### 11 · AI Career Assistant
-![AI Chatbot](./screenshots/chatbot.png)
+3. Parsing. Contact details are extracted with regex, the name with heuristics, and skills with the section-aware spaCy and fuzzy matcher.
 
-*A Gemini-powered assistant answers resume-specific career questions using the parsed resume as context.*
+4. Career prediction. The cleaned text (HTML tags, URLs, and non-ASCII characters removed, whitespace collapsed) is vectorized by TF-IDF and passed to the MLP. The top 3 classes are returned with probabilities and a fuzzy confidence label.
 
----
+5. ATS evaluation. Five factors are scored and combined, then section penalties and a scanned-PDF cap are applied.
 
-### 12 · Admin Login
-![Admin Login](./screenshots/admin-login.png)
+6. Skill gap and courses. Missing skills are computed for the predicted domain and matching courses are listed.
 
-*A password-protected administration portal featuring a custom premium login interface.*
+7. Internship discovery. Jooble and Remotive are queried through their APIs, and Internshala, GitHub, and RemoteOK are scraped, in parallel. Results are deduplicated by URL. A failing source is skipped without breaking the others.
 
----
+8. Database logging. If the resume has a name and an email, the profile is saved once per upload (guarded by a session key to avoid duplicates on Streamlit reruns). If no database is configured, this step is skipped.
 
-### 13 · Analytics Dashboard
-![Admin Dashboard 1](./screenshots/admin-dashboard1.png)
-![Admin Dashboard 2](./screenshots/admin-dashboard2.png)
+9. AI assistant. The chat session starts with the parsed resume as context.
 
-*Interactive Plotly dashboards and a PostgreSQL-backed candidate registry provide recruiters with insights into uploaded resumes and platform activity.*
+Implementation Details
+Resume Parser (resume_parser.py)
 
-## Core Features
+ResumeParser loads the spaCy model once (cached) and builds a PhraseMatcher from the skill vocabulary defined in _get_valid_skills(), together with an alias map. Skills sections are located by heading detection, so the parser tolerates different resume layouts.
 
-### Resume Analysis
-- **PDF Parsing** — Text extracted from PDF via `pypdf`. Non-ASCII characters removed, whitespace normalized, formatting artifacts stripped before any NLP runs.
-- **Skill Extraction** — spaCy matcher against a curated 100+ skill vocabulary. Handles common aliases (`k8s` → `Kubernetes`, `tf` → `TensorFlow`).
-- **ATS Scoring** — 100-point score calculated across five weighted dimensions. Missing sections are explicitly identified, not just penalized silently.
-- **Career Prediction** — TF-IDF + MLP classifier routing to 25 role categories. Returns top-3 predictions with confidence scores.
+ATS Engine (utils.py)
 
-### Career Guidance
-- **Skill Gap Detection** — Compares the candidate's detected skills against the expected stack for their predicted domain. Only genuinely missing skills are surfaced.
-- **Course Recommendations** — Matched from a curated catalog (`Courses.py`) based on the identified gaps, not the entire role.
-- **Internship Matching** — Multi-source aggregation filtered by the candidate's skill profile rather than a generic search term.
+AnalyticsUtils.calculate_resume_score_breakdown() combines helper analyzers for content, formatting, keywords (including role alignment), experience impact, and readability. It also generates feedback text and up to 10 improvement suggestions.
 
-### AI Features
-- **Gemini Assistant** — Before the session starts, the chatbot system prompt is constructed from the parsed resume: name, email, skills, predicted field, ATS score, and experience level. This means the assistant can answer specific questions about the candidate's resume rather than giving generic advice.
+Career Model Inference (App.py)
 
-### Recruiter & Admin
-- **Candidate Registry** — Every submission logged to PostgreSQL: name, email, score, timestamp, predicted field, experience level, detected skills, recommended skills, recommended courses.
-- **Analytics Dashboard** — Score distribution, career field frequency, skill density charts. Single-scroll candidate table with sticky headers.
-- **CSV Export** — Full registry exportable from the admin panel.
+load_resume_classifier() loads the .pkl (a dict holding the sklearn Pipeline plus metadata) and is cached with st.cache_resource. predict_resume_category() returns the top class and the top 3 with fuzzy_label():
 
----
+Probability	Label
+> 0.70	High
+0.40 to 0.70	Medium
+< 0.40	Low
 
-## System Workflow
+The saved model's metadata records training_mode = deduplicated_full_resume, so the full cleaned resume text is used at inference.
 
-The diagram below shows how a resume moves through the application from upload to final output.
+Job Aggregation
 
-![System Workflow Diagram](./screenshots/workflow-diagram.png)
+api_services.py contains the Jooble and Remotive clients and an Internshala scraper. job_scrapers.py contains the Internshala, GitHub, and RemoteOK scrapers, and scrape_all() merges and deduplicates them. App.py runs the sources in parallel with a thread pool.
 
-Here is what happens at each stage:
+AI Assistant (chat_service.py)
 
-**1. Resume Upload**
-The candidate uploads a PDF file through the custom drag-and-drop interface. File size and format are validated before processing begins.
+Uses the google-genai client. The model name is read from GEMINI_MODEL (environment or Streamlit secrets) and defaults to gemini-1.5-flash if unset. The module also provides the OCR helper, health check, suggested questions, and personalized suggestions.
 
-**2. Text Extraction**
-`pypdf` reads the PDF and extracts raw text, preserving the content while discarding layout formatting.
+Database (database.py)
 
-**3. Text Cleaning**
-The extracted text is cleaned: non-ASCII characters removed, excessive whitespace collapsed, special symbols stripped. This normalization step is important for consistent NLP and TF-IDF performance.
+DatabaseManager connects to PostgreSQL when DATABASE_URL is set, otherwise to MySQL when DB_* variables are set, otherwise it runs without persistence. Tables are created on first connection.
 
-**4. Contact Information Parsing**
-Regex patterns extract email addresses, phone numbers, and profile URLs (GitHub, LinkedIn). These are displayed immediately and later passed to the Gemini chatbot context.
+Machine Learning Pipeline
 
-**5. Technical Skill Extraction**
-The spaCy NLP matcher scans the cleaned text against a vocabulary of 100+ technical skills. The matcher handles variations and aliases — for example, both `k8s` and `Kubernetes` map to the same skill token.
+The classifier maps resume text to one of 25 categories.
 
-**6. Career Prediction**
-The cleaned resume text is vectorized using `TfidfVectorizer` (2500 features, unigrams + bigrams). The resulting vector is passed to the trained `MLPClassifier`, which returns a probability distribution across 25 career categories. The top three predictions are shown to the candidate.
-
-**7. ATS Evaluation**
-The resume is evaluated against a five-factor scoring model. Each factor is weighted and scored independently: Content (50%), Keywords (20%), Formatting (15%), Experience (10%), and Readability (5%). Missing sections trigger explicit warnings rather than silent score deductions.
-
-**8. Missing Skill Detection**
-The candidate's detected skill set is compared against the expected technical stack for their top predicted domain. Skills present in the domain standard but absent from the resume are flagged as gaps.
-
-**9. Course Recommendation**
-Gap skills are matched against a curated course catalog. Only courses addressing the specific missing skills are returned, not a generic list for the domain.
-
-**10. Internship Discovery**
-Four external sources are queried in parallel using the candidate's detected skills as search parameters: Internshala (scraper), Remotive (REST API), Jooble (REST API), GitHub (scraper). Results are displayed in a card layout.
-
-**11. Database Logging**
-The complete candidate profile — name, email, score, predicted field, experience level, detected skills, recommended skills, and recommended courses — is written to Neon PostgreSQL. This record is immediately available in the admin dashboard.
-
-**12. AI Career Assistant**
-The Gemini system prompt is assembled from the parsed candidate data before the chat session initialises. The assistant has full context and can answer resume-specific questions, explain the ATS score, or suggest specific improvements.
-
----
-
-## Implementation Details
-
-### Resume Parser
-The parser (`resume_parser.py`) handles extraction, cleaning, and section detection. Sections are identified through heading pattern matching rather than positional parsing, which makes the parser more tolerant of varied resume layouts.
-
-### Skill Extraction
-The spaCy matcher uses a curated pattern list maintained in `utils.py`. Patterns are compiled once at startup and reused across sessions. Alias handling is done through a normalization map before matching, so the vocabulary covers both shorthand and full-form representations of the same skill.
-
-### ATS Engine
-Rather than simple keyword counting, the ATS engine evaluates structural completeness. Each factor (Content, Keywords, Formatting, Experience, Readability) has its own scoring logic. The Content score alone accounts for half the total, and it evaluates whether the resume contains a coherent objective, education history, project descriptions, and measurable experience — not just whether those section headers exist.
-
-### Career Prediction Model
-The model is a `Pipeline` object serialized to `resume_classifier_v3_skills_mlp.pkl`. At inference time, the same `TfidfVectorizer` used during training transforms the input text, ensuring vocabulary consistency. The MLP returns class probabilities, and the top three are extracted using `predict_proba` — giving candidates visibility into adjacent fields that are close matches.
-
-### Recommendation Engine
-Courses are served from a structured dictionary in `Courses.py`, keyed by skill name. Internship queries use the top five detected skills as search terms. This keeps recommendations relevant to what the candidate actually has, not just what domain they were predicted to belong to.
-
-### PostgreSQL Candidate Registry
-Database connections are managed in `database.py`. In production (Streamlit Cloud), the application connects to Neon via `DATABASE_URL` using `psycopg2`. In local development, it falls back to MySQL via `pymysql`. The schema is identical across both environments. The admin registry view renders the full table in a single scroll container with sticky headers — no pagination.
-
-### AI Assistant
-The chatbot uses the `google-generativeai` SDK. The system prompt is dynamically assembled from the parsed candidate fields (name, email, skills, ATS score, predicted field, experience level) before `chat_service.py` initialises the session. This means every conversation starts with the candidate's actual data as context, not a generic career coaching prompt.
-
----
-
-## Machine Learning Pipeline
-
-The classifier maps resume text to one of 25 career categories.
-
-### Training Pipeline
-
-```
 Resume Text
     ↓
-TfidfVectorizer  (2500 features, unigrams + bigrams)
+TfidfVectorizer  (2500 features, unigrams + bigrams, English stop words)
     ↓
-MLPClassifier    (128 → 64 hidden units, ReLU, Adam)
+MLPClassifier    (128 → 64 hidden units, ReLU, Adam, alpha=0.1)
     ↓
-Class Probabilities  (25 categories)
+Class probabilities (25 categories)
     ↓
-Top-3 Predictions
-```
+Top-3 predictions + High / Medium / Low confidence label
 
-**Training data**: `UpdatedResumeDataSet.csv` — 166 deduplicated samples across 25 classes. The dataset was deduplicated before training to prevent identical samples from inflating held-out accuracy.
+Training data: UpdatedResumeDataSet.csv, 166 deduplicated samples. The file is not included in the repository (CSV files are git-ignored), so place it in the project root before retraining. Deduplication prevents identical resumes from inflating hold-out accuracy.
 
-> [!NOTE]
-> The 25 target classes include: Data Science, Web Development, Android Development, iOS Development, UI/UX Design, Java Developer, Python Developer, DevOps, Database, Network Security, Machine Learning, Artificial Intelligence, DotNet Developer, Blockchain, Hadoop, Ethical Hacking, Data Analyst, Cloud Computing, Full Stack Developer, Big Data, Automation Testing, Embedded Systems, Information Security, PMO, and Mechanical Engineer.
+The 25 classes
 
-### Model Configuration
+Advocate, Arts, Automation Testing, Blockchain, Business Analyst, Civil Engineer, Data Science, Database, DevOps Engineer, DotNet Developer, ETL Developer, Electrical Engineering, HR, Hadoop, Health and fitness, Java Developer, Mechanical Engineer, Network Security Engineer, Operations Manager, PMO, Python Developer, SAP Developer, Sales, Testing, Web Designing.
 
-```python
+Model configuration
+python
 Pipeline([
-    ('tfidf', TfidfVectorizer(
-        max_features=2500,
-        ngram_range=(1, 2),       # Unigrams and bigrams
-        min_df=1,
-        max_df=0.95,
-        stop_words='english',
-        lowercase=True
+    ("tfidf", TfidfVectorizer(
+        max_features=2500, ngram_range=(1, 2),
+        min_df=1, max_df=0.95,
+        stop_words="english", lowercase=True,
     )),
-    ('classifier', MLPClassifier(
-        hidden_layer_sizes=(128, 64),
-        activation='relu',
-        solver='adam',
-        alpha=0.1,
-        learning_rate_init=0.001,
-        max_iter=1000,
-        early_stopping=False,
-        random_state=42
-    ))
+    ("clf", MLPClassifier(
+        hidden_layer_sizes=(128, 64), activation="relu",
+        solver="adam", alpha=0.1, learning_rate_init=0.001,
+        max_iter=1000, early_stopping=False,
+        n_iter_no_change=20, random_state=42,
+    )),
 ])
-```
+Evaluation
+Metric	Score
+Hold-out accuracy (20% split)	85.29%
+Hold-out weighted F1	81.88%
+Cross-validation weighted F1 (3-fold stratified)	81.69% ± 0.85%
 
-### Evaluation
+Artifact: resume_classifier_v3_skills_mlp.pkl (about 10 MB).
 
-| Metric | Score |
-|:---|:---|
-| Test Accuracy | **85.29%** |
-| Precision (weighted avg) | **88.2%** |
-| Recall (weighted avg) | **85.3%** |
-| F1-Score (weighted avg) | **81.9%** |
-| Cross-Validation (3-fold stratified) | **81.69% ± 0.85%** |
+Retrain:
 
-**Artifact**: `resume_classifier_v3_skills_mlp.pkl` — 10.1 MB
-
-To retrain:
-```bash
+bash
 python soft_skill_role_trainer.py
-```
+ATS Scoring Model
 
----
+The score is a transparent heuristic, not a reverse-engineered commercial ATS. It is designed to be explainable.
 
-## Job Sources
+Factor	Max points
+Content quality	50
+Keyword relevance (incl. role alignment)	20
+Formatting	15
+Experience impact	10
+Readability	5
 
-| Source | Method | Details |
-|:---|:---|:---|
-| **Internshala** | HTML scraper | India-focused listings. Parses stipend, duration, and apply links. |
-| **Remotive** | REST API | Public endpoint for global remote roles. Filtered by detected skills. |
-| **Jooble** | REST API | POST-based search with keyword and location parameters. Requires `JOOBLE_API_KEY`. |
-| **GitHub** | HTML scraper | Repositories tagged `topic:hiring` or `topic:internship`. |
+Penalties are then subtracted:
 
----
+Condition	Penalty
+No Experience section	−25 (−10 if the resume looks like a student's with Education/Projects)
+No Skills section	−15
+No Summary / Objective	−5
 
-## Analytics Dashboard
+Scanned-PDF cap: if the text has under 100 words, the total is capped at 40 and the user is advised to upload a text-searchable PDF.
 
-The admin portal is accessible via a password-protected login. Once authenticated, it provides:
+Missing sections are also listed explicitly as weak areas with suggestions, so the user sees what to fix.
 
-- **Score distribution** — Area chart showing the spread of ATS scores across all logged candidates
-- **Career field breakdown** — Bar chart of predicted role frequency across the candidate pool
-- **Skill frequency** — Most commonly detected and most commonly missing skills
-- **Candidate registry** — Full PostgreSQL-backed table with name, email, score, field, level, skills, and timestamp. Exportable to CSV.
+Job Sources
+Source	Method	Notes
+Jooble	REST API	Needs JOOBLE_API_KEY
+Remotive	REST API	Public endpoint, global remote roles
+Internshala	HTML scraper	India-focused internships
+GitHub	HTML scraper	Hiring and internship related repositories
+RemoteOK	Scraper	Remote roles
 
-All charts are rendered with Plotly and update dynamically as new candidates are processed.
+If a source is unavailable or its page layout changes, it is skipped and the others still return results.
 
----
+Admin Dashboard
 
-## Database Architecture
+Select Admin in the sidebar and enter the password set in ADMIN_PASSWORD. If the variable is not set, the portal stays locked and shows setup instructions.
 
-Two backends are supported depending on the environment:
-
-| Database | Environment | Driver |
-|:---|:---|:---|
-| **Neon PostgreSQL** | Production (Streamlit Cloud) | `psycopg2` via `DATABASE_URL` |
-| **MySQL** | Local development | `pymysql` via `.env` variables |
-
-### Schema
-
-```sql
+System Analytics: predicted-field pie chart, skills bar chart, and ATS score area chart.
+Candidate Registry: all submissions from the database, with CSV download.
+Database
+Database	Environment	Driver
+Neon PostgreSQL	Production	psycopg2 via DATABASE_URL
+MySQL	Local development	pymysql via DB_* variables
+None	No config	App runs without saving data
+Schema
+sql
 CREATE TABLE IF NOT EXISTS user_data (
     ID                  SERIAL PRIMARY KEY,
     Name                VARCHAR(500) NOT NULL,
@@ -375,224 +325,188 @@ CREATE TABLE IF NOT EXISTS user_data (
     Recommended_skills  TEXT         NOT NULL,
     Recommended_courses TEXT         NOT NULL
 );
-```
 
----
+(The MySQL variant uses the equivalent MySQL syntax.)
 
-## Design
+Design
 
-The default Streamlit UI was replaced entirely with a custom dark interface. The design draws from modern SaaS dashboards — particularly Linear and Vercel's documentation aesthetic — without being a copy of either.
+The default Streamlit look is replaced with a custom dark interface (theme in .streamlit/config.toml, styling in styles.py).
 
-The key decisions:
+Dark palette with low-contrast borders to reduce eye strain and keep the focus on data.
+Glass-style cards with translucent backgrounds.
+Clear hierarchy: score, prediction, and warnings sit in highlighted containers so results can be scanned quickly.
+Subtle hover effects on cards and buttons.
+Nevera typeface for headings.
+Engineering Challenges
 
-**Dark background with low-contrast card borders.** Extended use of a bright UI adds eye strain and shifts attention away from content. Low-contrast borders maintain structure without competing with the data.
+An explainable ATS score without proprietary logic. Real ATS systems are closed. The score uses five independent, documented factors plus explicit section penalties, so every point can be explained to the candidate.
 
-**Glassmorphism cards.** Semi-transparent backgrounds (`rgba(255,255,255,0.02)`) with subtle blur create depth without visual noise. Cards feel distinct from the background without requiring heavy borders or shadows.
+Skill extraction across unstructured resumes. The parser locates the Skills section first, then combines exact phrase matching, list-separator tokenization, and fuzzy matching, with alias and version-suffix normalization.
 
-**Explicit information hierarchy.** Score summaries, predictions, and flagged warnings are placed in distinct highlighted containers. The goal is that a candidate can scan the results page in under ten seconds and immediately understand their score, their predicted field, and what they're missing.
+Scanned PDFs. Plain text extraction returns nothing for image-only PDFs, so the parser detects very low word counts and recovers the text through Gemini OCR.
 
-**Micro-interactions.** Hover states on cards and buttons (lift, glow, scale) make the interface feel responsive without being distracting. The interaction budget is intentionally small.
+Aggregating heterogeneous job sources. Two APIs and three scrapers have different formats and failure modes. They run in parallel, each wrapped in error handling, and results are deduplicated by URL.
 
-**Custom typography.** The Nevera typeface is used for headings throughout the application to establish a consistent visual identity separate from Streamlit's defaults.
+A custom dark UI inside Streamlit. The whole visual layer is injected as HTML and CSS through st.markdown(..., unsafe_allow_html=True) with targeted selectors.
 
----
+Dual database support. DatabaseManager selects PostgreSQL or MySQL at runtime and degrades gracefully to no persistence.
 
-## Engineering Challenges
+Streamlit reruns. Session state is used to avoid re-parsing the same resume and to insert each upload into the database only once.
 
-Several non-obvious technical problems came up during development:
+Known Limitations
+The classifier is trained on 166 samples, so accuracy figures are indicative only. Confidence labels (High / Medium / Low) are there to show uncertainty.
+Some class names come from the public dataset (for example Advocate, Arts, Sales), so the model is not limited to software roles.
+The ATS score is a heuristic and may differ from any specific employer's system.
+Scrapers depend on third-party page layouts and may need updates when those change.
+Only PDF uploads are supported.
+App.py is a large single file (about 5,000 lines); splitting it into modules is on the roadmap.
+Skill-gap lists are predefined for a handful of domains; other domains use a general fallback list.
+Installation
+Prerequisites
+Python 3.11 or newer
+A Google Gemini API key (optional; without it the chatbot and OCR fallback are limited)
+A Neon PostgreSQL connection string or a local MySQL instance (optional; without it nothing is saved)
+Setup
 
-**Designing an ATS scoring algorithm without access to proprietary ATS logic.** Real ATS systems use undisclosed weighting. The solution was to model the scoring on documented best practices across five independently scored dimensions — rather than reverse-engineering any specific system — so the score would be meaningful and explainable to candidates.
+1. Clone
 
-**Building consistent skill extraction across diverse resume formats.** Resumes have no standard structure. A skills section in one resume might be a paragraph of prose in another. The spaCy pattern matcher runs on the full document text regardless of layout, with alias normalization applied before matching to handle shorthand, capitalization variations, and version suffixes.
-
-**Aggregating internship listings from heterogeneous sources.** Internshala requires HTML scraping; Remotive and Jooble use different REST API formats; GitHub requires searching repository topics. Each source has its own error surface and rate limit behavior. The integration is handled through a unified interface (`job_scrapers.py`, `api_services.py`) that gracefully degrades if any single source is unavailable.
-
-**Building a usable dark SaaS interface inside Streamlit's component model.** Streamlit renders through a React frontend with limited styling access. The entire visual layer required injecting custom HTML, CSS variables, and component overrides through `st.markdown` with `unsafe_allow_html=True`, alongside carefully targeted CSS selectors — including Streamlit's internal BasewWeb component classes — to achieve consistent theming across widgets.
-
-**Maintaining dual database compatibility.** The application targets Neon PostgreSQL in production but needs to work with a local MySQL instance during development. Rather than maintaining two separate query layers, the abstraction in `database.py` detects the environment and routes to the appropriate driver while keeping the SQL interface identical.
-
-**Dynamic AI context assembly.** Generic AI career chatbots give generic answers. Making the Gemini assistant useful required assembling the system prompt programmatically from the parsed candidate data before each session — so the assistant has the candidate's actual skills, score, and predicted field from the start of the conversation.
-
----
-
-## Installation
-
-### Prerequisites
-
-- Python 3.9+
-- A [Google Gemini API key](https://ai.google.dev/) — optional; core features work without it
-- A Neon PostgreSQL connection string, or a local MySQL instance
-
-### Setup
-
-**1. Clone the repository**
-```bash
+bash
 git clone https://github.com/SujalSinghal123/InternHunt.git
 cd InternHunt
-```
 
-**2. Create and activate a virtual environment**
-```bash
+2. Create a virtual environment
+
+bash
 python -m venv venv
 source venv/bin/activate        # macOS / Linux
 venv\Scripts\activate           # Windows
-```
 
-**3. Install dependencies**
-```bash
+3. Install dependencies
+
+bash
 pip install -r requirements.txt
-python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords')"
-```
 
-**4. Configure environment variables**
+This also installs the spaCy model en_core_web_sm. NLTK data (stopwords, punkt, wordnet, tagger) is downloaded automatically on first run.
 
-Create a `.env` file in the project root:
-```env
-# Gemini API (optional — core features work without this)
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-1.5-flash
+4. Configure environment variables
 
-# Database — use Option A for cloud, Option B for local
+Copy .env.example to .env and fill it in:
 
-# Option A: Neon PostgreSQL
+env
+# Database (choose one)
 DATABASE_URL=postgresql://user:password@host.neon.tech/dbname?sslmode=require
+# or MySQL:
+# DB_HOST=localhost
+# DB_PORT=3306
+# DB_USER=root
+# DB_PASSWORD=your_password
+# DB_NAME=internhunt
 
-# Option B: MySQL (local development)
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=internhunt
+# Gemini
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
 
-# Admin panel
+# Admin portal
 ADMIN_PASSWORD=your_admin_password_here
 
-# Jooble API (optional)
-JOOBLE_API_KEY=your_jooble_key_here
-```
+# Job APIs (optional)
+JOOBLE_API_KEY=your_jooble_api_key_here
+ADZUNA_APP_ID=your_adzuna_app_id_here
+ADZUNA_API_KEY=your_adzuna_api_key_here
+ADZUNA_COUNTRY=in
 
-**5. Run the application**
-```bash
+On Streamlit Cloud, put GEMINI_API_KEY, GEMINI_MODEL, and DATABASE_URL in the app's secrets instead (see .streamlit/secrets.toml.example). Never commit real keys.
+
+5. Run
+
+bash
 streamlit run App.py
-```
 
-Open `http://localhost:8501` in your browser.
+Open http://localhost:8501.
 
----
-
-## Project Structure
-
-```
+Project Structure
 InternHunt/
 │
 ├── Core Application
-│   ├── App.py                          # Main entry point — all pages and routing
-│   ├── styles.py                       # Custom CSS/HTML theming injected via st.markdown
-│   ├── resume_parser.py                # PDF parsing, skill extraction, ATS scoring
-│   ├── chat_service.py                 # Gemini API session management
-│   └── utils.py                        # Skill vocabulary, alias map, shared helpers
+│   ├── App.py                  # Main entry: UI, user/admin modes, ML inference, job display
+│   ├── resume_parser.py        # PDF reading, contact/name/skill extraction, skill vocabulary
+│   ├── utils.py                # ATS scoring engine and shared helpers
+│   ├── chat_service.py         # Gemini chat, resume context, OCR fallback, suggestions
+│   └── styles.py               # Custom CSS theming
 │
 ├── Machine Learning
-│   ├── resume_classifier_v3_skills_mlp.pkl   # Serialized TF-IDF + MLP pipeline (10.1 MB)
-│   ├── soft_skill_role_trainer.py             # Training script
-│   ├── UpdatedResumeDataSet.csv               # Labeled training data (166 deduplicated samples)
-│   └── ResumeClassification_Model.ipynb       # Exploration and evaluation notebook
+│   ├── resume_classifier_v3_skills_mlp.pkl   # Trained TF-IDF + MLP pipeline (~10 MB)
+│   ├── soft_skill_role_trainer.py            # Training and evaluation script
+│   └── ResumeClassification_Model.ipynb      # Exploration notebook
+│       (UpdatedResumeDataSet.csv is needed for retraining but is not committed)
 │
 ├── Data & Integrations
-│   ├── Courses.py                      # Course catalog, keyed by skill name
-│   ├── database.py                     # DB connection logic (Neon PostgreSQL / MySQL)
-│   ├── api_services.py                 # Remotive and Jooble API clients
-│   ├── job_scrapers.py                 # Internshala and GitHub HTML scrapers
-│   └── seed_database.py                # Schema creation and initial seeding
+│   ├── Courses.py              # Course catalog by domain
+│   ├── database.py             # PostgreSQL / MySQL manager
+│   ├── api_services.py         # Jooble, Remotive, Internshala clients
+│   ├── job_scrapers.py         # Internshala, GitHub, RemoteOK scrapers
+│   └── seed_database.py        # Seed the database with sample data
 │
 ├── Configuration
-│   ├── config.py                       # Paths, model file locations, env config
-│   ├── error_handler.py                # Centralized error handling and logging
-│   ├── .env.example                    # Environment variable reference
+│   ├── config.py               # Env/secrets configuration and validation
+│   ├── error_handler.py        # Centralized error handling
+│   ├── requirements.txt
+│   ├── .env.example
 │   ├── .gitignore
 │   └── .streamlit/
-│       └── config.toml                 # Streamlit server settings
+│       ├── config.toml         # Theme and server settings
+│       └── secrets.toml.example
 │
 └── Assets & Docs
-    ├── screenshots/                    # Application screenshots (used in README)
-    ├── nevera_font/                    # Custom Nevera typeface files
-    ├── Uploaded_Resumes/               # Runtime directory for uploaded PDFs
+    ├── screenshots/            # README images
+    ├── nevera_font/            # Nevera typeface
+    ├── Uploaded_Resumes/       # Runtime upload directory
     ├── README.md
     ├── LICENSE
     └── PRIVACY.md
-```
-
----
-
-## Roadmap
-
-### Near-term
-- [ ] Resume version history — allow candidates to compare scores across multiple uploads
-- [ ] DOCX support and OCR for image-based or scanned PDFs
-
-### Medium-term
-- [ ] LinkedIn and Indeed job source integrations
-- [ ] OAuth-based admin authentication to replace the current password gate
-- [ ] Docker image for self-hosted deployment
-
-### Long-term
-- [ ] Interview question generation based on the predicted role and detected skill gaps
-- [ ] Multi-language resume support
-- [ ] Resume comparison view between two uploaded versions
-
----
-
-## Contributing
-
-The project is straightforward to run locally. Follow the installation steps above, then:
-
-```bash
-# Fork, then clone your fork
+Roadmap
+Near-term
+[ ] Resume version history and score comparison across uploads
+[ ] DOCX support
+[ ] Split App.py into modules/pages
+Medium-term
+[ ] More job sources (LinkedIn, Indeed)
+[ ] OAuth-based admin authentication
+[ ] Docker image for self-hosting
+[ ] Larger training dataset and more relevant tech-role classes
+Long-term
+[ ] Interview question generation based on role and skill gaps
+[ ] Multi-language resume support
+Contributing
+bash
 git clone https://github.com/your-username/InternHunt.git
-
-# Create a feature branch
 git checkout -b feature/your-change
-
-# Commit and push
 git commit -m "Add: brief description"
 git push origin feature/your-change
 
-# Open a pull request
-```
+Then open a pull request.
 
-**Good places to start:**
-- Adding a new job source: follow the existing pattern in `job_scrapers.py` or `api_services.py`
-- Improving the ML model: start with `ResumeClassification_Model.ipynb` and `soft_skill_role_trainer.py`
-- Expanding skill vocabulary: edit the pattern list and alias map in `utils.py`
-- UI improvements: custom styles live in `styles.py`
+Good places to start
 
----
+New job source: follow the pattern in job_scrapers.py or api_services.py
+Model improvements: soft_skill_role_trainer.py and the notebook
+Skill vocabulary: _get_valid_skills() in resume_parser.py
+ATS logic: AnalyticsUtils in utils.py
+UI: styles.py
+About the Developer
 
-## About the Developer
+Sujal Singhal
 
-**Sujal Singhal**
+InternHunt started as a way to understand what ATS systems evaluate and whether an ML pipeline could give students specific, useful resume feedback. It grew into a full application covering NLP, classification, a custom scoring engine, multi-source job aggregation, database persistence, and a Gemini-powered assistant.
 
-InternHunt started as a way to understand what ATS systems actually evaluate and whether a machine learning pipeline could give students useful, specific feedback rather than generic resume tips. It grew into a full-stack AI application covering NLP, classification, a custom scoring engine, multi-source job aggregation, PostgreSQL persistence, and a Gemini-powered assistant.
-
-Interests: machine learning, NLP, data science, AI applications, full-stack development.
-
-- **GitHub** — [@SujalSinghal123](https://github.com/SujalSinghal123)
-- **Portfolio** — [portfolio-sujal](https://portfolio-sujal-1d18.vercel.app/)
-- **LinkedIn** — [linkedin.com/in/sujal-singhal-29ss](https://www.linkedin.com/in/sujal-singhal-29ss/)
-- **Email** — [singhalsujal1234@gmail.com](mailto:singhalsujal1234@gmail.com)
-
----
-
-## Acknowledgments
-
-- Based on the open-source [InternHunt](https://github.com/SujalSinghal123/InternHunt) project by Sujal Singhal
-- [Google Gemini](https://ai.google.dev/) for the generative AI API
-- [Streamlit](https://streamlit.io/) for the application framework
-- [scikit-learn](https://scikit-learn.org/) and [spaCy](https://spacy.io/) for the ML and NLP tooling
-- [Neon](https://neon.tech/) for serverless PostgreSQL
-- [Remotive](https://remotive.com/) and [Jooble](https://jooble.org/) for the job data APIs
-
----
-
+GitHub: @SujalSinghal123
+Portfolio: portfolio-sujal
+LinkedIn: linkedin.com/in/sujal-singhal-29ss
+Email: singhalsujal1234@gmail.com
+Acknowledgments
+Based on the open-source InternHunt project
+Google Gemini, Streamlit, scikit-learn, spaCy, and Neon
+Remotive and Jooble for job data APIs
 <div align="center">
 
 If this project was useful, consider giving it a ⭐
