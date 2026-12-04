@@ -12,15 +12,20 @@ Upload a PDF resume and get an explainable ATS score, a predicted career domain,
 
 Python Streamlit scikit-learn spaCy Gemini PostgreSQL Show Image
 
-🚀 Live App  ·  💻 GitHub  ·  🌐 Portfolio
+Show Image Show Image Show Image Show Image Show Image
 
-</div>
+🚀 Live App  ·  💻 GitHub  ·  🌐 Portfolio  ·  📘 Project Report
+
+<br/> <p> <a href="#-features">✨ Features</a> &nbsp;|&nbsp; <a href="#-application-walkthrough">🖼 Screenshots</a> &nbsp;|&nbsp; <a href="#-quick-start">🚀 Quick Start</a> &nbsp;|&nbsp; <a href="#-machine-learning-pipeline">🧠 ML</a> &nbsp;|&nbsp; <a href="#-ats-scoring-model">📊 ATS</a> &nbsp;|&nbsp; <a href="#-faq">❓ FAQ</a> </p> </div>
 📑 Table of Contents
 Overview
+Why InternHunt
 Try It in 60 Seconds
 Features
 Application Walkthrough
 How It Works
+Architecture
+Design Decisions
 Tech Stack
 Quick Start
 Machine Learning Pipeline
@@ -32,13 +37,17 @@ Configuration
 Deployment
 Project Structure
 Engineering Challenges
+Testing
 Known Limitations
+FAQ
 Troubleshooting
 Roadmap
 Contributing
 Privacy
+Documentation
 License and Credits
-About the Developer
+Citation
+Team
 💡 Overview
 
 Most students don't know why their resume gets filtered out, which skills they are missing, or where to apply. InternHunt answers all three in a single flow.
@@ -59,6 +68,20 @@ ATS score	100 points, 5 weighted factors, 3 explicit penalties
 Active job sources	Jooble, Remotive, Internshala
 AI layer	Google Gemini for the mentor chat, suggestions, and OCR fallback
 Storage	Neon PostgreSQL (or MySQL locally), optional
+Codebase	13 Python modules, about 11,600 lines
+Feature highlights
+📄 Parse	📊 Score	🧠 Predict
+Text, contacts and skills from any PDF, with OCR fallback for scans	100-point explainable ATS score with strong and weak areas	Top-3 career domains with High / Medium / Low confidence
+🎯 Close the gap	💼 Apply	🤖 Ask
+Missing skills and curated courses for your domain	Live internships from 3 sources, filtered to your profile	A Gemini mentor that has read your resume
+🌟 Why InternHunt
+Typical resume checker	InternHunt
+One number, logic hidden	5 factors + 3 penalties, every point explained
+Stops at the score	Continues to skill gap, courses, internships, mentor
+Fails on scanned PDFs	Gemini OCR fallback for image-only files
+Generic advice	Mentor chat that has read your resume
+Needs paid plans	Runs on free tiers; database and AI are optional
+Breaks if one service is down	Per-source error handling, the page keeps working
 ⚡ Try It in 60 Seconds
 Open the live app. If it has been idle, give it a few seconds to wake up.
 Upload any text-based PDF resume.
@@ -66,7 +89,7 @@ Read your ATS score and the strong and weak areas.
 Check the top-3 predicted domains and the skills you are missing.
 Browse matching internships, then ask the AI mentor what to improve first.
 
-🔒 Don't want to upload a personal resume to a public demo? Run it locally with the Quick Start. Everything works offline from a database point of view, since the database is optional.
+[!TIP] Don't want to upload a personal resume to a public demo? Run it locally with the Quick Start. The database is optional, so nothing has to be stored.
 
 ✨ Features
 📄 Resume Intelligence
@@ -82,6 +105,7 @@ Fuzzy confidence labels (High / Medium / Low) instead of a bare percentage
 100-point score across 5 weighted factors
 Section penalties for a missing Experience, Skills, or Summary section, plus a cap for scanned-like PDFs
 Strong areas, weak areas, and up to 10 improvement suggestions
+A user level (Beginner / Intermediate / Advanced) derived from the score and skill count
 🎓 Career Guidance
 Skill gap for the predicted domain
 Course recommendations from a curated catalog (Coursera, Udemy, freeCodeCamp, YouTube, and more)
@@ -174,6 +198,72 @@ Skill gap and courses. Skills expected for the predicted domain but absent from 
 Internship discovery. Jooble, Internshala, and Remotive are queried in parallel, then filtered by the predicted category. A failing source is skipped, and results are cached in session state.
 Database logging. If the resume has a name and an email, the profile is saved once per upload. With no database configured, this step is skipped.
 AI mentor. The chat starts with the parsed resume as context.
+<details> <summary><b>Sequence of a full analysis</b></summary>
+Database
+Job APIs
+Gemini
+ML model
+Parser / ATS engine
+Streamlit UI (App.py)
+Database
+Job APIs
+Gemini
+ML model
+Parser / ATS engine
+Streamlit UI (App.py)
+User
+Upload PDF
+Read text, parse contacts and skills
+OCR fallback (only if under 50 words)
+Predict top-3 domains
+Domains + confidence
+Compute ATS score
+Score, strengths, suggestions
+Fetch jobs in parallel
+Filtered listings
+Insert analysis record
+Show dashboard
+Ask the mentor
+Prompt + resume context
+Streamed reply
+User
+</details>
+🏗 Architecture
+🗄 Data and integrations
+database.py
+api_services.py
+job_scrapers.py
+Gemini API
+🧠 Intelligence
+TF-IDF + MLP
+spaCy + fuzzy
+chat_service.py Gemini
+Skill-gap engine
+⚙️ Application
+resume_parser.py
+utils.py ATS engine
+Courses.py
+config.py / error_handler.py
+🖥 Presentation
+Landing + upload
+Analysis dashboard
+AI mentor sidebar
+Admin portal
+Layer	Responsibility
+Presentation	Landing page, upload, dashboards, chat sidebar, admin portal
+Application	Parsing, ATS scoring, course catalog, configuration, error handling
+Intelligence	Career classification, skill matching, Gemini mentor and OCR
+Data and integrations	PostgreSQL/MySQL, Jooble, Remotive, Internshala
+🧭 Design Decisions
+Decision	Why
+Streamlit for the whole app	One language (Python) for UI, ML and glue code. Fast to build and free to host.
+Heuristic ATS score, not a black box	Students need to know why. Every point maps to a documented rule.
+TF-IDF + MLP	Lightweight, runs on CPU in milliseconds, and works on a small dataset without a GPU.
+Fuzzy labels beside probabilities	"Medium" is easier to act on than "0.62", and it shows uncertainty honestly.
+Gemini OCR only as a fallback	Keeps the common path free and fast. AI is used only when plain extraction fails.
+Parallel job fetching	Three sources in the time of one. A failing source is skipped, not fatal.
+Optional database and AI	The app works with an empty .env, so anyone can try it without accounts.
+Session state for reruns	Streamlit reruns on every click. Resume IDs prevent re-parsing and duplicate rows.
 🧰 Tech Stack
 Layer	Technology
 Frontend / app framework	Streamlit with custom HTML and CSS theming (styles.py), Plotly charts
@@ -205,10 +295,21 @@ streamlit run App.py
 
 Open http://localhost:8501.
 
-Minimum setup: the app starts even with an empty .env. Without a Gemini key the chatbot and OCR are limited, without a database nothing is saved, and without ADMIN_PASSWORD the admin portal stays locked. NLTK data downloads automatically on first run.
+[!NOTE] Minimum setup: the app starts even with an empty .env. Without a Gemini key the chatbot and OCR are limited, without a database nothing is saved, and without ADMIN_PASSWORD the admin portal stays locked. NLTK data downloads automatically on first run.
 
-📦 The first install is large because requirements.txt pulls in several heavy libraries. Use a fresh virtual environment.
+[!WARNING] The first install is large because requirements.txt pulls in several heavy libraries. Use a fresh virtual environment.
 
+What works without any keys?
+Feature	No keys	With keys
+PDF parsing and skill extraction	✅	✅
+ATS score and suggestions	✅	✅
+Career prediction and skill gap	✅	✅
+Course recommendations	✅	✅
+Remotive and Internshala jobs	✅	✅
+Jooble jobs	❌	✅ JOOBLE_API_KEY
+AI mentor, suggestions, OCR fallback	❌	✅ GEMINI_API_KEY
+Saving analyses	❌	✅ DATABASE_URL
+Admin portal	❌	✅ ADMIN_PASSWORD
 🧠 Machine Learning Pipeline
 Resume text
     ↓
@@ -257,18 +358,29 @@ Inference input: the saved metadata records training_mode = deduplicated_full_re
 bash
 python soft_skill_role_trainer.py   # retrain
 
-⚠️ With only 166 samples the metrics are indicative, not production-grade. See Known Limitations.
+[!IMPORTANT] With only 166 samples the metrics are indicative, not production-grade. See Known Limitations.
 
 📊 ATS Scoring Model
 
 The score is a transparent heuristic, not a reverse-engineered commercial ATS, so every point can be explained to the candidate.
 
-Factor	Max points
-Content quality	50
-Keyword relevance (including role alignment)	20
-Formatting	15
-Experience impact	10
-Readability	5
+Factor	Max points	What is checked
+Content quality	50	Contact info, summary, education, projects, achievements
+Keyword relevance (including role alignment)	20	Skill coverage and fit with the target role
+Formatting	15	Section headers, structure, bullets, length
+Experience impact	10	Recency of dates and quantified results
+Readability	5	Sentence length and reading ease
+50%
+20%
+15%
+10%
+5%
+ATS score weights (100 points)
+Content quality
+Keyword relevance
+Formatting
+Experience impact
+Readability
 
 Penalties are subtracted from the sum:
 
@@ -278,6 +390,8 @@ No Skills section	−15
 No Summary / Objective	−5
 
 Scanned-PDF cap: with under 100 words, the total is capped at 40 and the user is advised to upload a text-searchable PDF.
+
+User level: Advanced (score ≥ 80 and ≥ 10 skills), Intermediate (score ≥ 60 and ≥ 5 skills), otherwise Beginner.
 
 Section detection looks for Summary, Experience, Education, Skills, Projects, and Certifications. Missing ones show up as weak areas with suggestions.
 
@@ -326,6 +440,30 @@ CREATE TABLE IF NOT EXISTS user_data (
 
 (The MySQL variant uses equivalent MySQL syntax.)
 
+user_data
+serial
+ID
+PK
+varchar
+Name
+varchar
+Email_ID
+varchar
+resume_score
+varchar
+Timestamp
+varchar
+Page_no
+text
+Predicted_Field
+text
+User_level
+text
+Actual_skills
+text
+Recommended_skills
+text
+Recommended_courses
 🔧 Configuration
 
 Copy .env.example to .env. On Streamlit Cloud, put GEMINI_API_KEY, GEMINI_MODEL, and DATABASE_URL in the app's Secrets instead (see .streamlit/secrets.toml.example).
@@ -340,7 +478,7 @@ ADMIN_PASSWORD	For admin	Unlocks the admin portal
 JOOBLE_API_KEY	No	Enables Jooble job results
 ADZUNA_APP_ID, ADZUNA_API_KEY, ADZUNA_COUNTRY	No	Defined in config.py for future use; not used by the current job flow
 
-🔐 Never commit .env or real API keys. Only .env.example belongs in the repository.
+[!CAUTION] Never commit .env or real API keys. Only .env.example belongs in the repository.
 
 The upload limit (50 MB), dark theme, and disabled usage stats are set in .streamlit/config.toml.
 
@@ -385,6 +523,7 @@ InternHunt/
 │       └── secrets.toml.example
 │
 └── Assets & Docs
+    ├── docs/                   # Project report (PDF)
     ├── screenshots/            # README images
     ├── nevera_font/            # Nevera typeface
     ├── Uploaded_Resumes/       # Runtime upload directory
@@ -400,6 +539,24 @@ Job sources with different formats and failure modes	Parallel fetching, per-sour
 A custom dark UI inside Streamlit	HTML and CSS injected via st.markdown(..., unsafe_allow_html=True) with targeted selectors
 PostgreSQL in production, MySQL locally	DatabaseManager picks the backend at runtime and degrades to no persistence
 Streamlit reruns the script on every interaction	Session state avoids re-parsing the same resume and inserts each upload only once
+🧪 Testing
+
+Behaviour was checked manually against this scenario list. Use it as a regression checklist after changes.
+
+#	Scenario	Expected result
+1	Upload a text-based PDF	Text, contacts and skills are extracted
+2	Upload a scanned PDF with a Gemini key	OCR fallback runs and recovers the text
+3	Upload a scanned PDF without a Gemini key	A clear message asks for a text-searchable PDF
+4	Resume with no Experience section	Penalty applied and listed as a weak area
+5	Resume under 100 words	Score capped at 40 with advice
+6	Any valid resume	Top-3 domains with confidence labels
+7	One job source unavailable	The other sources still show results
+8	No database configured	App runs and skips saving
+9	ADMIN_PASSWORD not set	Admin portal stays locked with setup help
+10	Same file re-run by Streamlit	No second parse and no duplicate database row
+
+Model quality is measured separately (see Evaluation).
+
 ⚠️ Known Limitations
 The classifier is trained on 166 samples. Metrics are indicative, and the confidence labels exist to make uncertainty visible.
 Some classes come from the public dataset (for example Advocate, Arts, Sales), so the model isn't limited to tech roles.
@@ -408,6 +565,32 @@ Scrapers depend on third-party page layouts and may need updates when those chan
 Only PDF uploads are supported.
 Skill-gap lists are predefined for seven domains; other domains use a general software-developer list.
 App.py is a large single file (about 5,000 lines).
+❓ FAQ
+<details> <summary><b>Is the ATS score the same as a real company's ATS?</b></summary>
+
+No. It is an open heuristic that checks the things most parsers care about: clear sections, real text, relevant keywords, quantified results, and readability. Different employers use different systems, so treat the score as guidance.
+
+</details> <details> <summary><b>Do I need API keys to try it?</b></summary>
+
+No. Parsing, scoring, career prediction, courses, and Remotive/Internshala jobs work with an empty .env. Keys only unlock Gemini features, Jooble jobs, saving, and the admin portal. See the table.
+
+</details> <details> <summary><b>Why is the prediction labelled "Low" or "Medium" sometimes?</b></summary>
+
+The model was trained on a small dataset, so it shows its uncertainty instead of hiding it. A Medium or Low label usually means your resume overlaps several domains. Check the top-3 list.
+
+</details> <details> <summary><b>My PDF is a scan. Will it work?</b></summary>
+
+Yes, if GEMINI_API_KEY is set. When fewer than 50 words are extracted, the file is sent to Gemini for OCR. Without a key, upload a text-searchable PDF.
+
+</details> <details> <summary><b>Is my resume stored?</b></summary>
+
+Only if a database is configured, and then only the parsed profile (name, email, score, skills and related fields). When AI features are on, resume text and chat messages are sent to Google Gemini. See PRIVACY.md.
+
+</details> <details> <summary><b>Can I retrain the model with my own data?</b></summary>
+
+Yes. Put UpdatedResumeDataSet.csv (or a CSV with the same columns) in the project root and run python soft_skill_role_trainer.py.
+
+</details>
 🩺 Troubleshooting
 Problem	Fix
 Error loading spaCy model 'en_core_web_sm'	Run python -m spacy download en_core_web_sm
@@ -417,6 +600,7 @@ Chatbot says it is not configured or is limited	Set GEMINI_API_KEY in .env (or S
 Admin portal is inaccessible	Set ADMIN_PASSWORD and restart
 "No text could be extracted from the PDF"	The PDF is probably image-only. Use a text-searchable PDF, or set a Gemini key so OCR can run
 No internships showing	A source may be unavailable or blocked. Check your connection and set JOOBLE_API_KEY for Jooble results
+Install takes very long	The first install pulls heavy libraries. Use a fresh virtual environment and a stable connection
 🗺 Roadmap
 
 Near-term
@@ -425,6 +609,7 @@ Near-term
 [ ] DOCX support
 [ ] Split App.py into modules and pages
 [ ] Wire the GitHub and RemoteOK scrapers into the job flow
+[ ] Match a resume against a pasted job description
 
 Medium-term
 
@@ -463,6 +648,12 @@ UI	styles.py
 
 Uploaded resumes are processed to produce your analysis, and when a database is configured, the parsed profile (name, email, score, skills) is stored for the admin dashboard. Resume text and chat messages are sent to Google Gemini when the AI features are enabled. Read the full Privacy Policy before uploading a personal resume to a hosted instance.
 
+📘 Documentation
+Document	Description
+Project Report (PDF)	Full B.Tech report: design, implementation, results, appendices
+PRIVACY.md	How resume data, chat messages and stored profiles are handled
+LICENSE	MIT License with the original copyright notice
+.env.example	Every environment variable the app reads
 📄 License and Credits
 
 Released under the MIT License. See LICENSE for the full text, including the original copyright notice.
@@ -470,7 +661,26 @@ Released under the MIT License. See LICENSE for the full text, including the ori
 This project builds on an earlier open-source resume analyzer by Shubham Sharma, extended by Sujal Singhal with the ATS engine, ML pipeline, Gemini mentor, job aggregation, and redesigned UI.
 Google Gemini, Streamlit, scikit-learn, spaCy, and Neon
 Remotive and Jooble for job data APIs
-👨‍💻 About the Developer
+📎 Citation
+
+If you use InternHunt in academic work, you can cite it as:
+
+bibtex
+@software{internhunt2026,
+  title  = {InternHunt: An AI-Powered Resume Intelligence and Internship Recommendation Platform},
+  author = {Singhal, Sujal and Singh, Vaibhav and Kant, Akshay},
+  year   = {2026},
+  url    = {https://github.com/SujalSinghal123/InternHunt}
+}
+👥 Team
+
+InternHunt is a B.Tech (Computer Science and Engineering) project at Dr. Ambedkar Institute of Technology for Divyangjan, Kanpur, session 2026-27.
+
+Name	Roll No.
+Sujal Singhal	63
+Vaibhav Singh	70
+Akshay Kant	03
+About the lead developer
 
 Sujal Singhal, B.Tech Computer Science student interested in Data Science and AI.
 
